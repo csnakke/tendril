@@ -884,6 +884,16 @@ a saved secret, and remembers it for an hour (8 hours at most). If the store's k
 Settings › SSH says so and the next save sets it up again. To look inside it from a terminal:
 `PASSWORD_STORE_DIR=~/.config/Tendril/pass GNUPGHOME=~/.config/Tendril/gnupg pass`. A key-only server (like an EC2 instance) just needs the key.
 
+**Forgot the passphrase?** Nothing in the store can be read without it — there is no way around
+that, by design — so keep it somewhere safe. **Settings › SSH › Reset Password Manager** starts
+over: it warns first, asks for a **new** passphrase (typed twice; cancelling there wipes nothing),
+then deletes Tendril's store and keyring with every secret in them — SSH passwords, key
+passphrases, saved private keys, sudo passwords and the OpenRouter key — and sets up a fresh one.
+**Hosts, port forwards and every other setting stay**; edit a host to enter its password or key
+again. A private key that existed only in Tendril is lost, so keep the original key files. Until
+then, if Tendril used the passphrase in the last hour, gpg-agent may still remember it: secrets can
+be copied out with the `pass` command above (the 👁 eye button makes it forget, so don't use that).
+
 When connecting, Tendril starts a **private `ssh-agent`** (the system's own) for that connection
 and loads the key from `pass` into it through a pipe: the key is never written to disk in the
 clear, other programs cannot use it, and it is gone when you disconnect.

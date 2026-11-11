@@ -203,6 +203,8 @@ const api = {
   sshPassStatus: (): Promise<{ installed: boolean; ready: boolean; broken: boolean }> => ipcRenderer.invoke('ssh:passStatus'),
   /** Set up Tendril's own password store (once): a GPG key protected by `passphrase`, then `pass init`. */
   sshSetupStore: (passphrase: string): Promise<void> => ipcRenderer.invoke('ssh:setupStore', passphrase),
+  /** Wipe Tendril's password store (every saved secret) and set it up again with a new passphrase. */
+  sshResetStore: (passphrase: string): Promise<void> => ipcRenderer.invoke('ssh:resetStore', passphrase),
   sshSaveHost: (host: SshHostInput, secrets: SshSecrets): Promise<SshHost[]> => ipcRenderer.invoke('ssh:saveHost', host, secrets),
   sshDeleteHost: (id: string): Promise<SshHost[]> => ipcRenderer.invoke('ssh:deleteHost', id),
   /** A key file's path (the main process reads it when the host is saved). */

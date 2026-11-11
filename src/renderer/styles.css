@@ -1495,6 +1495,10 @@ html[data-terminal="max"] #terminal-pane { flex: 1; height: auto; max-height: no
 /* ---- Settings › SSH ---- */
 #settings .ssh-top { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 12px; }
 #settings .ssh-top h3 { margin: 0; }
+/* The note on how secrets are kept, under the SSH heading. */
+#settings .ssh-note { margin: -4px 0 16px; color: var(--muted); font-size: calc(var(--ui-size) - 2px); line-height: 1.5; }
+#settings .ssh-note b { color: var(--fg); font-weight: 600; }
+#settings .ssh-note code { font-size: 0.95em; }
 #settings .ssh-warn { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, #e5534b 10%, transparent); color: #e5534b; line-height: 1.45; }
 #settings .ssh-warn[hidden], #settings [hidden].ssh-btn, #settings [hidden].ssh-ghost { display: none; }
 #settings .ssh-sub { color: var(--muted); font-size: calc(var(--ui-size) - 1.5px); font-weight: 400; }
@@ -1783,3 +1787,8 @@ html[data-graph-pane="closed"] :is(#graph-pane, #graph-split) { display: none; }
 #settings #tmux-state.error { color: #e5534b; }
 #status-path .crumb.remote-host { color: var(--accent); }
 #status-path .crumb.remote-ro { margin-left: 8px; color: #e5534b; background: color-mix(in srgb, #e5534b 12%, transparent); }
+/* Settings › SSH › Reset Password Manager. */
+#settings .ssh-reset { margin-top: 28px; border-color: color-mix(in srgb, #e5534b 35%, var(--border)); }
+#settings .ssh-reset > .ssh-sub { line-height: 1.5; }
+#settings .ssh-btn.danger { color: #e5534b; border-color: color-mix(in srgb, #e5534b 55%, var(--border)); }
+#settings .ssh-btn.danger:hover { background: color-mix(in srgb, #e5534b 12%, transparent); }

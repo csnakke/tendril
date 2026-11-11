@@ -289,6 +289,7 @@
               <h3>SSH</h3>
               <button type="button" id="ssh-add" class="ssh-btn primary"><i data-icon="plus-circle"></i>Add host</button>
             </div>
+            <p class="ssh-note">Passwords, keys and other secrets are saved with <code>pass</code>, encrypted with an OpenPGP key of Tendril’s own. Its passphrase must be <b>at least 8 characters</b>; a longer one mixing letters, numbers and symbols is stronger. Keep it somewhere safe: nothing saved can be read without it.</p>
             <p id="ssh-pass-status" class="ssh-warn" hidden></p>
             <div id="ssh-list-view">
               <ul id="ssh-hosts" class="ssh-hosts"></ul>
@@ -300,6 +301,11 @@
                   <button type="button" id="sudo-clear" class="ssh-ghost danger">Remove</button>
                   <span id="sudo-state" class="ssh-sub"></span>
                 </div>
+              </div>
+              <div class="ssh-card ssh-reset">
+                <div class="ssh-card-title">Reset Password Manager<span class="ssh-sub">Forgot its passphrase? Start over with a new one.</span></div>
+                <div class="ssh-sub">Wipes every password, key passphrase, saved private key, sudo password and the OpenRouter key kept in Tendril’s password store (<code>pass</code>), and sets it up again with a new passphrase. Hosts, port forwards and all other settings stay; you enter their passwords or keys again.</div>
+                <div class="ssh-row"><button type="button" id="pass-reset" class="ssh-btn danger">Reset Password Manager</button></div>
               </div>
             </div>
             <form id="ssh-form" class="ssh-form" autocomplete="off" hidden>

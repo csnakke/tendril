@@ -6,7 +6,7 @@ import { forwardLabel, hostProblems, HOSTNAME, USER, type RemoteState, type SshH
 import { loadSettings, saveSettings } from '../settings'
 import { setAskHandler, stopAskpass, type AskContext, type PromptKind } from './askpass'
 import { Connection } from './connection'
-import { passGetSecret, passHas, passMove, passRemove, passReveal, passSegment, passSet, passStatus, setupStore } from './pass'
+import { passGetSecret, passHas, passMove, passRemove, passReveal, passSegment, passSet, passStatus, resetStore, setupStore } from './pass'
 import { OPENROUTER_ENTRY, moveOpenRouterKeyToPass } from '../aiKey'
 import { Transfers } from './transfers'
 import { bumpSudoVersion, LOCAL, newMarker, renameSudoHost, setTerminalHost } from './sudoState'
@@ -456,6 +456,16 @@ export function registerRemote(handle: Handle, on: On, win: () => BrowserWindow 
     await setupStore(String(passphrase ?? ''))
     await syncSavedFlags()
     await moveOpenRouterKeyToPass()
+  })
+  // Settings › SSH › Reset Password Manager: every saved secret goes, hosts and settings stay.
+  handle('ssh:resetStore', async (_e, passphrase: string) => {
+    await resetStore(String(passphrase ?? ''))
+    // Hosts now have nothing saved (and are asked for it again); the OpenRouter key was in the store too.
+    await syncSavedFlags()
+    await saveSettings({ openRouterKeyInPass: false, openRouterKey: '' })
+    // Sudo passwords that were turned down are no longer what is saved.
+    bumpSudoVersion(LOCAL)
+    for (const h of await hosts()) bumpSudoVersion(h.name)
   })
   handle('secret:reveal', (_e, target: RevealTarget, passphrase: string) => reveal(target, passphrase))
   handle('ssh:saveHost', (_e, input: SshHostInput, secrets: SshSecrets) => saveHost(input, secrets ?? {}))

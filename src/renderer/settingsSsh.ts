@@ -78,18 +78,8 @@ export async function ensureStore(): Promise<boolean> {
   const intro = st.broken
     ? 'Its key is gone, so keys and passwords saved before cannot be read; they have to be entered again.\n\nChoose a passphrase for the new key.'
     : 'Keys and passwords are kept encrypted in Tendril’s own store, with a key made just for Tendril.\n\nChoose a passphrase for it (8 characters or more). You are asked for it when Tendril needs a saved secret, at most once an hour.'
-  const first = await promptSecret('Set up Tendril’s password store', intro, 'Next')
+  const first = await newPassphrase('Set up Tendril’s password store', intro, 'Set up', 'Nothing was set up; save again to retry.')
   if (first === null) return false
-  if (first.length < 8) {
-    await alertBox('Passphrase too short', 'Use at least 8 characters.')
-    return false
-  }
-  const again = await promptSecret('Confirm the passphrase', 'Type the same passphrase again.', 'Set up')
-  if (again === null) return false
-  if (again !== first) {
-    await alertBox('The passphrases do not match', 'Nothing was set up; save again to retry.')
-    return false
-  }
   try {
     await window.api.sshSetupStore(first)
     await updateSettings({})
@@ -99,6 +89,23 @@ export async function ensureStore(): Promise<boolean> {
     await alertBox('Could not set up the password store', errorMessage(err))
     return false
   }
+}
+
+/** A new passphrase, typed twice (8 characters or more); null when cancelled or they differ. */
+async function newPassphrase(title: string, intro: string, ok: string, retry: string): Promise<string | null> {
+  const first = await promptSecret(title, intro, 'Next')
+  if (first === null) return null
+  if (first.length < 8) {
+    await alertBox('Passphrase too short', 'Use at least 8 characters.')
+    return null
+  }
+  const again = await promptSecret('Confirm the passphrase', 'Type the same passphrase again.', ok)
+  if (again === null) return null
+  if (again !== first) {
+    await alertBox('The passphrases do not match', retry)
+    return null
+  }
+  return first
 }
 
 // ---- Host list ------------------------------------------------------------------------
@@ -530,3 +537,38 @@ const savedField = (what: 'password' | 'passphrase' | 'sudo') => () => {
 }
 for (const what of ['password', 'passphrase', 'sudo'] as const) addEye(field(what), savedField(what))
 addEye($<HTMLInputElement>('#sudo-password'), () => (settings().sudoSaved ? { kind: 'localSudo' } : null))
+
+// ---- Reset Password Manager -------------------------------------------------------------
+
+$('#pass-reset').addEventListener('click', async () => {
+  const st = await window.api.sshPassStatus()
+  if (!st.installed) {
+    await alertBox('pass is not installed', 'There is no password store to reset. Run the Tendril installer again to install pass and gnupg.')
+    return
+  }
+  const sure = await confirmBox(
+    'Reset the password manager?',
+    'Every password saved in Tendril will be wiped: SSH passwords, key passphrases, saved private keys, sudo passwords (each server’s and this machine’s) and the OpenRouter key. This cannot be undone.\n\nTendril’s password store (pass) is then set up again with a new passphrase. Hosts, port forwards and all other settings stay; you enter their passwords or keys again.\n\nPrivate keys that exist only in Tendril are lost; keep the original key files.',
+    { ok: 'Wipe and reset', danger: true }
+  )
+  if (!sure) return
+  // The new passphrase first: cancelling here leaves everything as it was.
+  const passphrase = await newPassphrase('New passphrase for the password store', 'Choose the passphrase for the new store (8 characters or more). Nothing has been wiped yet.', 'Wipe and reset', 'Nothing was wiped; click Reset Password Manager to try again.')
+  if (passphrase === null) return
+  const btn = $<HTMLButtonElement>('#pass-reset')
+  btn.disabled = true
+  try {
+    await window.api.sshResetStore(passphrase)
+    await updateSettings({})
+    showList()
+    await syncStatus()
+    await alertBox('Password manager reset', 'Every saved password and key is gone, and the store is ready with your new passphrase. Edit a host to enter its password or key again.')
+  } catch (err) {
+    await updateSettings({})
+    showList()
+    await syncStatus()
+    await alertBox('Could not reset the password manager', `${errorMessage(err)}\n\nIf the old store was already wiped, saving a password sets a new one up.`)
+  } finally {
+    btn.disabled = false
+  }
+})

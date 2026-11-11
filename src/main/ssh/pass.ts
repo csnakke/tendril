@@ -89,7 +89,7 @@ async function guiPinentry(): Promise<string | null> {
  * `passphrase`, `pass init` with that key, and a test entry written, read back
  * and removed. Anything left from a failed or broken setup is started over.
  */
-export async function setupStore(passphrase: string): Promise<void> {
+export async function setupStore(passphrase: string, migrate = true): Promise<void> {
   if (passphrase.length < 8) throw new Error('Use a passphrase of at least 8 characters.')
   const st = await passStatus()
   if (!st.installed) throw new Error('pass and gnupg are not installed. Run the Tendril installer again to install them.')
@@ -127,7 +127,23 @@ export async function setupStore(passphrase: string): Promise<void> {
   await pass(['rm', '--force', probe])
   if (back.stdout !== 'ok') throw new Error(`The new store could not be read back: ${back.stderr.trim().split('\n').pop()}`)
 
-  await migrateOldEntries()
+  if (migrate) await migrateOldEntries()
+}
+
+/**
+ * Start over, for a forgotten passphrase: Tendril's keyring and store are
+ * deleted, every secret in them with it, and a new store is set up with
+ * `passphrase`. Your own ~/.password-store and ~/.gnupg are not touched, and
+ * secrets of earlier versions are not brought back into the new store.
+ */
+export async function resetStore(passphrase: string): Promise<void> {
+  // Checked before anything is deleted.
+  if (passphrase.length < 8) throw new Error('Use a passphrase of at least 8 characters.')
+  if (!(await passStatus()).installed) throw new Error('pass and gnupg are not installed. Run the Tendril installer again to install them.')
+  await run('gpgconf', ['--kill', 'gpg-agent'])
+  await fs.rm(gnupgDir(), { recursive: true, force: true })
+  await fs.rm(storeDir(), { recursive: true, force: true })
+  await setupStore(passphrase, false)
 }
 
 /** Secrets saved by earlier versions in ~/.password-store/tendril move into Tendril's own store, once. */
