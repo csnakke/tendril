@@ -664,8 +664,12 @@ The sidebar (`Ctrl+B`) is an AppFlowy-style file tree:
   the parent, Home, any folder, reveals it in the file manager, opens the system **Trash**, or
   hides the sidebar
 - 🎯 Open files show the theme's highlight
-- 🖱️ **Right-click** a file or folder for *Reveal in File Manager* and *Move to Trash*; a
-  folder also offers *Enable Graph Here* / *Disable Graph* ([Tag graph](#%EF%B8%8F-tag-graph))
+- 🖱️ **Right-click** a file or folder for *Reveal in File Manager*, *Rename…* and *Move to Trash*; a
+  folder also offers *Enable Graph Here* / *Disable Graph* ([Tag graph](#%EF%B8%8F-tag-graph)). Like
+  every Tendril menu (and the Remote section's), it is drawn in the current theme, not the desktop's
+- ✏️ **Rename…** edits the name in place (the part before the extension is selected): `Enter` or
+  clicking away renames, `Esc` cancels. A name that is already taken is refused, and open tabs —
+  of the file, or of files inside a renamed folder — follow it to the new name
 - 🕸️ **Graph folders** carry a small graph badge after their name
 - 🌐 Below the tree, the **Remote** section browses a server over SSH ([details](#-remote-files-over-ssh))
 

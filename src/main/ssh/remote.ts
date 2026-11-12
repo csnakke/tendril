@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs'
 import { hostname as machineName, userInfo } from 'node:os'
 import { basename, isAbsolute, posix } from 'node:path'
-import { clipboard, dialog, Menu, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron'
+import { clipboard, dialog, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron'
 import { forwardLabel, hostProblems, HOSTNAME, USER, type RemoteState, type SshHost, type SshHostInput, type RevealTarget, type SshPrompt, type SshSecrets, type Transfer } from '../../shared/ssh'
 import { loadSettings, saveSettings } from '../settings'
 import { setAskHandler, stopAskpass, type AskContext, type PromptKind } from './askpass'
@@ -9,6 +9,7 @@ import { Connection } from './connection'
 import { passGetSecret, passHas, passMove, passRemove, passReveal, passSegment, passSet, passStatus, resetStore, setupStore } from './pass'
 import { OPENROUTER_ENTRY, moveOpenRouterKeyToPass } from '../aiKey'
 import { Transfers } from './transfers'
+import { popupMenu } from '../themedMenu'
 import { bumpSudoVersion, LOCAL, newMarker, renameSudoHost, setTerminalHost } from './sudoState'
 import { binaryByName, MAX_TEXT_BYTES, textFromBuffer, tooLarge } from '../textFile'
 
@@ -552,7 +553,7 @@ export function registerRemote(handle: Handle, on: On, win: () => BrowserWindow 
       { label: 'Copy Path', click: () => clipboard.writeText(path) },
       { label: 'Refresh', click: () => e.sender.send('remote:refresh', dir) }
     ]
-    Menu.buildFromTemplate(items).popup({ window: win()! })
+    popupMenu(e.sender, items)
   })
 
   handle('xfer:list', () => transfers.list())

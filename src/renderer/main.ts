@@ -29,6 +29,7 @@ import { initGraphPane, toggleGraphPane } from './graph/pane'
 import { documentShown, initTerminal, pasteSudo, terminalMaximized, toggleTerminal } from './terminal'
 // The explorer's Remote section (SSH), ssh's password dialog and the transfers chip wire themselves up.
 import { onRemoteFileOpen } from './remote'
+import './contextMenus'
 import './sshPrompt'
 import { decorateCodeBlocks, setDocKey } from './codeRun'
 import { openAppMenu } from './appMenu'
@@ -857,6 +858,24 @@ document.addEventListener('file-trashed', (e) => {
     drawTabs()
     window.api.setDirty(tabs.some((t) => t.dirty))
   }
+  scheduleSession()
+})
+// A file or folder was renamed in the explorer: its open tabs (and those of files inside it) follow.
+document.addEventListener('file-renamed', (e) => {
+  const { from, to } = (e as CustomEvent<{ from: string; to: string }>).detail
+  let shown = false
+  for (const t of tabs) {
+    if (!t.path || isRemotePath(t.path)) continue
+    if (t.path !== from && !t.path.startsWith(from + '/') && !t.path.startsWith(from + '\\')) continue
+    t.path = to + t.path.slice(from.length)
+    if (t === active) shown = true
+  }
+  if (shown) {
+    // A new extension may change the language (Markdown, Python, …) and the preview.
+    syncEditorConfig()
+    renderPreview()
+    showActive()
+  } else drawTabs()
   scheduleSession()
 })
 document.addEventListener('settings-changed', syncEditorConfig)

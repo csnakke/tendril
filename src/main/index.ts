@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell, type I
 import { execFile } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path'
+import { join, basename, dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { homedir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { loadSettings, redact, saveSettings, type Settings } from './settings'
@@ -24,6 +24,7 @@ import { clearOpenRouterKey, moveOpenRouterKeyToPass, saveOpenRouterKey } from '
 import { DEFAULT_TMUX_CONF, readTmuxConf, saveTmuxConf, setTmuxColors, tmuxBinary, type TmuxColors } from './tmux'
 import type { LintKind } from '../shared/lint'
 import { addSystemPaths } from './systemPath'
+import { pickMenu, popupMenu } from './themedMenu'
 
 addSystemPaths()
 
@@ -420,6 +421,36 @@ on('dir:watch', (e, dir: string) => watchDir(dir, (d) => e.sender.send('dir:chan
 on('dir:unwatch', (_e, dir: string) => unwatchDir(dir))
 handle('shell:showInFolder', (_e, path: string) => shell.showItemInFolder(path))
 handle('shell:trash', (_e, path: string) => shell.trashItem(path))
+handle('explorer:rename', (_e, path: string, name: string) => renameItem(String(path), String(name ?? '')))
+
+/**
+ * Rename a file or folder in place (explorer › Rename). The new name is a
+ * name, not a path; an existing file or folder is never replaced. Resolves
+ * with the new path.
+ */
+async function renameItem(path: string, name: string): Promise<string> {
+  name = name.trim()
+  if (!name) throw new Error('Enter a name.')
+  if (name === '.' || name === '..' || /[\\/]/.test(name) || name.includes('\0')) throw new Error('A name cannot contain / or \\, or be . or ..')
+  if (process.platform === 'win32' && /[<>:"|?*]/.test(name)) throw new Error('A name cannot contain < > : " | ? or *')
+  const target = join(dirname(path), name)
+  if (target === path) return path
+  // A change of case only (notes.md → Notes.md) is the same file on macOS/Windows: allowed.
+  const caseOnly = target.toLowerCase() === path.toLowerCase()
+  if (!caseOnly && (await fs.lstat(target).then(() => true, () => false))) throw new Error(`“${name}” already exists here. Choose another name.`)
+  const isDir = (await fs.lstat(path)).isDirectory()
+  await fs.rename(path, target)
+  // A graph folder (or one inside the renamed folder) keeps its graph under the new name.
+  if (isDir) {
+    const { graphFolders } = await loadSettings()
+    const moved = graphFolders.map((d) => (d === path || d.startsWith(path + sep) ? target + d.slice(path.length) : d))
+    if (moved.some((d, i) => d !== graphFolders[i])) {
+      graphFolders.filter((d, i) => d !== moved[i]).forEach((d) => forgetGraph(d))
+      await saveSettings({ graphFolders: moved })
+    }
+  }
+  return target
+}
 /** The OS trash, not an app-level one. */
 handle('shell:openTrash', () => {
   if (process.platform === 'win32') return new Promise<void>((r) => execFile('explorer.exe', ['shell:RecycleBinFolder'], () => r()))
@@ -440,16 +471,22 @@ on('explorer:contextMenu', async (e, path: string, isDir: boolean, folder: strin
       (err: Error) => dialog.showMessageBox(win!, { type: 'error', message: on ? 'Could not enable the graph' : 'Could not disable the graph', detail: err.message })
     )
   }
-  const menu = Menu.buildFromTemplate([
+  popupMenu(e.sender, [
     { label: 'New from Template Here…', click: () => e.sender.send('template:new', folder) },
     ...(isDir ? [{ label: graph ? 'Disable Graph' : 'Enable Graph Here', click: () => setGraph(!graph) }] : []),
     { type: 'separator' },
     { label: isDir ? 'Reveal Folder in File Manager' : 'Reveal in File Manager', click: () => shell.showItemInFolder(path) },
-    ...(isRoot ? [] : [{ type: 'separator' as const }, { label: 'Move to Trash', click: () => e.sender.send('explorer:trash', path) }]),
+    ...(isRoot
+      ? []
+      : [
+          { type: 'separator' as const },
+          { label: 'Rename…', click: () => e.sender.send('explorer:rename', path) },
+          { label: 'Move to Trash', click: () => e.sender.send('explorer:trash', path) }
+        ]),
     ...remoteMenuItems(path)
   ])
-  menu.popup({ window: win! })
 })
+on('menu:pick', (_e, token: number, id: number) => pickMenu(token, id))
 
 // ---- Tag graph -----------------------------------------------------------------
 

@@ -1,7 +1,7 @@
 import type { DirEntry } from '../preload/index'
 import { settings, updateSettings } from './appearance'
 import { icon } from './icons/index'
-import { alertBox, confirmBox } from './messageBox'
+import { alertBox, confirmBox, errorMessage } from './messageBox'
 import { IMAGE_FILE, localUrl } from './paths'
 import { showMenu } from './tables/menu'
 import { promptText } from './sshPrompt'
@@ -181,6 +181,7 @@ function list(dir: string, depth: number): HTMLUListElement {
       row.innerHTML = `<span class="chevron"></span>${icon(kind)}<span class="name"></span>`
     }
     row.querySelector('.name')!.textContent = e.name
+    if (renaming?.path === e.path) renameBox(row)
     li.appendChild(row)
     if (e.isDir && expanded.has(e.path)) li.appendChild(list(e.path, depth + 1))
     ul.appendChild(li)
@@ -227,6 +228,84 @@ treeEl.addEventListener('contextmenu', (e) => {
   if (!path) return
   const isDir = !li || li.dataset.kind === 'dir'
   window.api.explorerContextMenu(path, isDir, isDir ? path : parentOf(path), path === root)
+})
+
+// ---- Rename (right-click › Rename…) ------------------------------------------------------
+// The name turns into a text box in place: Enter or clicking away renames,
+// Escape cancels. What is typed survives the tree being redrawn meanwhile.
+
+let renaming: { path: string; value: string; fresh: boolean } | null = null
+let renameBusy = false
+
+const baseName = (p: string): string => p.split(/[\\/]/).pop() ?? p
+
+function renameBox(row: HTMLElement): void {
+  const r = renaming!
+  const input = document.createElement('input')
+  input.className = 'rename'
+  input.value = r.value
+  input.spellcheck = false
+  input.setAttribute('aria-label', 'New name')
+  row.querySelector('.name')!.replaceWith(input)
+  row.draggable = false
+  input.addEventListener('input', () => (r.value = input.value))
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation()
+    if (e.key === 'Enter') void finishRename(true)
+    else if (e.key === 'Escape') void finishRename(false)
+  })
+  // Clicks in the box are for the text, not the row (which would open the file).
+  input.addEventListener('click', (e) => e.stopPropagation())
+  input.addEventListener('blur', () => void finishRename(true))
+  requestAnimationFrame(() => {
+    input.focus()
+    if (r.fresh) {
+      r.fresh = false
+      // The name without its extension is selected, as in file managers.
+      const dot = row.parentElement?.dataset.kind === 'file' ? input.value.lastIndexOf('.') : -1
+      input.setSelectionRange(0, dot > 0 ? dot : input.value.length)
+    } else {
+      input.setSelectionRange(input.value.length, input.value.length)
+    }
+  })
+}
+
+async function finishRename(commit: boolean): Promise<void> {
+  const r = renaming
+  if (!r || renameBusy) return
+  const name = r.value.trim()
+  if (!commit || !name || name === baseName(r.path)) {
+    renaming = null
+    render()
+    return
+  }
+  renameBusy = true
+  try {
+    const to = await window.api.renameItem(r.path, name)
+    renaming = null
+    const from = r.path
+    // Expanded folders inside a renamed folder stay expanded under the new name.
+    for (const d of [...expanded]) {
+      if (d === from || d.startsWith(from + '/') || d.startsWith(from + '\\')) {
+        expanded.delete(d)
+        expanded.add(to + d.slice(from.length))
+      }
+    }
+    await load(parentOf(from))
+    await refresh()
+    document.dispatchEvent(new CustomEvent('file-renamed', { detail: { from, to } }))
+  } catch (err) {
+    await alertBox('Could not rename', `${baseName(r.path)}\n\n${errorMessage(err)}`)
+    // Back to the box with what was typed, to fix it or press Escape.
+    render()
+  } finally {
+    renameBusy = false
+  }
+}
+
+window.api.onRenameRequest((path) => {
+  renaming = { path, value: baseName(path), fresh: true }
+  render()
 })
 
 window.api.onTrashRequest(async (path) => {

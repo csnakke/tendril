@@ -1792,3 +1792,9 @@ html[data-graph-pane="closed"] :is(#graph-pane, #graph-split) { display: none; }
 #settings .ssh-reset > .ssh-sub { line-height: 1.5; }
 #settings .ssh-btn.danger { color: #e5534b; border-color: color-mix(in srgb, #e5534b 55%, var(--border)); }
 #settings .ssh-btn.danger:hover { background: color-mix(in srgb, #e5534b 12%, transparent); }
+/* Explorer › Rename: the name becomes a text box in place. */
+#tree .row input.rename {
+  flex: 1; min-width: 0; height: 22px; margin: 0 4px 0 0; padding: 0 6px; box-sizing: border-box;
+  font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}

@@ -9,6 +9,7 @@ export type { Session, SessionTab } from '../main/session'
 import type { Session } from '../main/session'
 import type { GraphData } from '../shared/graph'
 import type { Template } from '../main/templates'
+import type { ThemedMenuItem } from '../main/themedMenu'
 import type { LintKind, LintMessage } from '../shared/lint'
 import type { RemoteEntry, RemoteState, RevealTarget, SshHost, SshHostInput, SshPrompt, SshSecrets, Transfer } from '../shared/ssh'
 export type { RemoteEntry, RemoteState, RevealTarget, SshForward, SshHost, SshHostInput, SshPrompt, SshSecrets, Transfer } from '../shared/ssh'
@@ -266,6 +267,17 @@ const api = {
   showInFolder: (path: string): Promise<void> => ipcRenderer.invoke('shell:showInFolder', path),
   explorerContextMenu: (path: string, isDir: boolean, folder: string, isRoot: boolean): void =>
     ipcRenderer.send('explorer:contextMenu', path, isDir, folder, isRoot),
+  /** Rename a file or folder in its folder; resolves with the new path. */
+  renameItem: (path: string, name: string): Promise<string> => ipcRenderer.invoke('explorer:rename', path, name),
+  /** Explorer › right-click › Rename… was chosen for `path`. */
+  onRenameRequest: (cb: (path: string) => void): void => {
+    ipcRenderer.on('explorer:rename', (_e, path: string) => cb(path))
+  },
+  /** A right-click menu to draw in Tendril's theme (main/themedMenu.ts); the pick goes back by id. */
+  onMenuShow: (cb: (token: number, items: ThemedMenuItem[]) => void): void => {
+    ipcRenderer.on('menu:show', (_e, token: number, items: ThemedMenuItem[]) => cb(token, items))
+  },
+  menuPick: (token: number, id: number): void => ipcRenderer.send('menu:pick', token, id),
   onTrashRequest: (cb: (path: string) => void): void => {
     ipcRenderer.on('explorer:trash', (_e, path: string) => cb(path))
   },
