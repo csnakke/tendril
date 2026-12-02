@@ -1798,3 +1798,97 @@ html[data-graph-pane="closed"] :is(#graph-pane, #graph-split) { display: none; }
   font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
 }
+
+/* ==== Look from Nebula: accent pair, moving backdrop, glass ==================
+   Settings › Appearance. html[data-accent] is the accent pair ('theme' = the
+   theme's own), html[data-motion] off/subtle/full, html[data-glass] on/off.
+   With the defaults (theme, off, off) nothing here changes the window. */
+
+/* The backdrop (background.ts) lies behind the top bar, the cards and the status bar. */
+#app { position: relative; }
+#toolbar, #workspace, #statusbar { position: relative; z-index: 1; }
+#bg-fx { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+#bg-fx[hidden] { display: none; }
+#bg-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#bg-fx .bg-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, color-mix(in srgb, var(--bar-bg) 70%, transparent) 100%); }
+
+/* Full: a perspective grid floor in the accent pair, moving toward you. */
+#bg-fx .grid-floor {
+  position: absolute; left: -50%; right: -50%; bottom: 0; height: 55%; perspective: 400px; overflow: hidden; opacity: .35;
+  mask-image: linear-gradient(to top, #000 0%, transparent 85%); -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%);
+}
+#bg-fx .grid-floor[hidden] { display: none; }
+html[data-theme="light"] #bg-fx .grid-floor { opacity: .22; }
+#bg-fx .grid-floor > div { position: absolute; inset: -100% 0 0 0; transform-origin: bottom; transform: rotateX(62deg); }
+#bg-fx .grid-floor > div > div {
+  position: absolute; inset: 0; will-change: transform; animation: grid-move 3s linear infinite;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent-2) 45%, transparent) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+@keyframes grid-move { from { transform: translateY(0); } to { transform: translateY(60px); } }
+
+/* With the backdrop on, the frame around the cards shows it: the status bar lets it through. */
+html:not([data-motion="off"]) #statusbar, html[data-glass="on"] #statusbar { background: transparent; }
+
+/* Glass: frosted cards. The document card stays more solid than the explorer, so text never sits on moving colour. */
+html[data-glass="on"] :is(#sidebar, #graph-pane) {
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+html[data-glass="on"] #docs {
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+html[data-glass="on"] #editor .cm-editor,
+html[data-glass="on"] #preview.markdown-body,
+html[data-glass="on"] #sidebar :is(#tree, #remote, #sidebar-section) { background: transparent; }
+html[data-glass="on"] #editor .cm-gutters { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+html[data-glass="on"] #toolbar #tabbar .tab.active { background: color-mix(in srgb, var(--bg) 72%, transparent); }
+/* Menus and dialogs are frosted too. */
+html[data-glass="on"] :is(.ctx-menu, #settings, #templates, #msgbox, #chartbox, #ssh-prompt) {
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* An accent pair: a gradient where one colour would be flat (as in Nebula). */
+html:not([data-accent="theme"]) #toolbar #tabbar .tab.active {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background-size: calc(100% - 16px) 2px; background-position: 8px 100%; background-repeat: no-repeat;
+}
+html:not([data-accent="theme"]) :is(#doc-tools .export-btn, #msgbox .mb-buttons button.primary, #settings .ssh-btn.primary, #ssh-prompt .sp-buttons button.primary, #imagebox button.primary, #templates .tp-foot button.primary, #chartbox .cb-foot > button.primary) {
+  background: linear-gradient(110deg, var(--accent), var(--accent-2)); border-color: transparent;
+}
+html:not([data-accent="theme"]) .markdown-body :is(h1, h2) {
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html:not([data-accent="theme"]) ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+html:not([data-accent="theme"]) #settings .switch input:checked + span,
+html:not([data-accent="theme"]) #settings .ssh-switch input:checked + span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+/* Settings › Appearance › Accent: a chip per pair. */
+#settings .accent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#settings .accent-chips button {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; font: inherit; font-size: calc(var(--ui-size) - 1px);
+  border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: border-color .15s, box-shadow .15s, color .15s;
+}
+#settings .accent-chips button:hover { color: var(--fg); }
+#settings .accent-chips button.active { color: var(--fg); border-color: var(--accent); box-shadow: 0 0 14px -4px var(--accent); }
+#settings .accent-chips .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+/* The open file in the explorer is highlighted in the accent too. */
+html:not([data-accent="theme"]) :is(#tree, #remote-tree) .row.active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+#settings .info .desc.fx-software { margin-top: 6px; color: #d29922; }
+#settings .fx-software[hidden] { display: none; }
+#bg-fx.soft .grid-floor > div > div { animation-timing-function: steps(45); }
+#bg-fx.paused .grid-floor > div > div { animation-play-state: paused; }
+/* The terminal panel's header carries the accent's gradient line, like the active tab. */
+html:not([data-accent="theme"]) #terminal-pane .tp-head {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background-size: 100% 2px; background-position: 0 0; background-repeat: no-repeat;
+}
+html:not([data-accent="theme"]) #terminal-pane .tp-head > .icon-slot .icon { color: var(--accent); }
+/* Glass: the terminal shows the frosted card (and the backdrop) like the editor does. */
+html[data-glass="on"] #terminal-pane { background: transparent; }
+html[data-glass="on"] #terminal-pane .tp-head { background-color: color-mix(in srgb, var(--bar-bg) 55%, transparent); }

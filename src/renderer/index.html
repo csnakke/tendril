@@ -155,6 +155,22 @@
               <div id="theme-grid" class="theme-grid"></div>
             </div>
             <div class="setting stacked">
+              <div class="info"><div class="name">Accent</div><div class="desc">A colour pair for highlights, buttons, the active tab, and the editor's headings and links. Theme keeps the theme's own.</div></div>
+              <div id="accent-chips" class="accent-chips" role="radiogroup" aria-label="Accent"></div>
+            </div>
+            <div class="setting">
+              <div class="info"><div class="name">Background animation</div><div class="desc">A soft aurora and drifting particles behind the panels, in the accent's colours. Full adds a moving grid floor and particles that follow the pointer. Paused while the window is hidden or in the background.</div><div class="desc fx-software" id="fx-software" hidden>This computer draws Tendril without graphics acceleration (common in virtual machines), so the animation runs at half speed and still costs noticeable CPU here, most of all together with Glass blur.</div></div>
+              <div class="control segmented" role="radiogroup">
+                <label><input type="radio" name="motion" value="off" /><span>Off</span></label>
+                <label><input type="radio" name="motion" value="subtle" /><span>Subtle</span></label>
+                <label><input type="radio" name="motion" value="full" /><span>Full</span></label>
+              </div>
+            </div>
+            <div class="setting">
+              <div class="info"><div class="name">Glass blur</div><div class="desc">Frosted, see-through panels, menus and dialogs. Turn it off on slower graphics for extra smoothness.</div></div>
+              <div class="control"><label class="switch"><input type="checkbox" id="glass" /><span></span></label></div>
+            </div>
+            <div class="setting stacked">
               <div class="info"><div class="name">Obsidian community themes</div><div class="desc">Import the colour palette of any <a href="https://obsidian.md/themes" target="_blank">Obsidian theme</a>. Installed themes appear above and can be removed from their card.</div></div>
               <div class="search-picker">
                 <input type="search" id="theme-search" placeholder="Search themes… (Enter installs the first match)" autocomplete="off" />

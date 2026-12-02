@@ -190,6 +190,8 @@ export interface TmuxColors {
   border: string
   accent: string
   selection: string
+  /** Glass blur is on: the status bar lets the frosted panel (and the backdrop) through. */
+  glass?: boolean
 }
 
 let colors: TmuxColors | null = null
@@ -212,9 +214,9 @@ function baseText(): string {
     "set -as terminal-overrides ',xterm-256color:Ms=\\E]52;%p1%s;%p2%s\\007'"
   ]
   const c = colors
-  if (c && Object.values(c).every(hex)) {
+  if (c && [c.bg, c.barBg, c.fg, c.muted, c.border, c.accent, c.selection].every(hex)) {
     lines.push(
-      `set -g status-style 'bg=${c.barBg},fg=${c.fg}'`,
+      `set -g status-style 'bg=${c.glass ? 'default' : c.barBg},fg=${c.fg}'`,
       `set -g status-left-style 'fg=${c.accent},bold'`,
       `set -g status-right-style 'fg=${c.muted}'`,
       `set -g window-status-style 'fg=${c.muted}'`,

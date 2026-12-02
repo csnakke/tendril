@@ -44,6 +44,13 @@ export interface Settings {
   /** ThemeDef id: 'builtin:<slug>' or 'obsidian:<owner>/<repo>'. */
   themeId: string
   iconSet: 'lucide' | 'tabler' | 'phosphor' | 'remix' | 'iconoir'
+  /**
+   * Look borrowed from Nebula: an accent pair that recolours the theme's accent
+   * ('theme' keeps the theme's own), a moving backdrop, and frosted panels.
+   */
+  accent: string
+  motion: 'off' | 'subtle' | 'full'
+  glass: boolean
   /** Soft-wrap long lines in the editor (Edit and Split view) and in a plain-text preview. */
   wrapText: boolean
   /** Columns per Tab press; Tab inserts spaces (soft tabs). */
@@ -115,6 +122,9 @@ export const DEFAULT_SETTINGS: Settings = {
   graphFolders: [],
   themeId: 'builtin:catppuccin',
   iconSet: 'lucide',
+  accent: 'theme',
+  motion: 'off',
+  glass: false,
   wrapText: true,
   tabSize: 4,
   author: '',

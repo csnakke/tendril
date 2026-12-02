@@ -85,6 +85,13 @@ export interface Settings {
   graphPaneWidth: number
   themeId: string
   iconSet: 'lucide' | 'tabler' | 'phosphor' | 'remix' | 'iconoir'
+  /**
+   * Look borrowed from Nebula: an accent pair that recolours the theme's accent
+   * ('theme' keeps the theme's own), a moving backdrop, and frosted panels.
+   */
+  accent: string
+  motion: 'off' | 'subtle' | 'full'
+  glass: boolean
   wrapText: boolean
   tabSize: number
   author: string
@@ -192,7 +199,7 @@ const api = {
     ipcRenderer.on('term:data', (_e, id: number, data: string) => cb(id, data))
   },
   /** The theme's colours for tmux's status bar and borders. */
-  tmuxColors: (colors: { bg: string; barBg: string; fg: string; muted: string; border: string; accent: string; selection: string }): void => ipcRenderer.send('tmux:colors', colors),
+  tmuxColors: (colors: { bg: string; barBg: string; fg: string; muted: string; border: string; accent: string; selection: string; glass?: boolean }): void => ipcRenderer.send('tmux:colors', colors),
   /** Settings › TMUX: the saved config, the default one, and whether tmux is installed. */
   tmuxGetConfig: (): Promise<{ text: string; defaultText: string; installed: boolean }> => ipcRenderer.invoke('tmux:getConfig'),
   /** Save it if tmux accepts it; resolves with tmux's complaint otherwise. */
@@ -299,6 +306,8 @@ const api = {
   pathForFile: (file: File): string => webUtils.getPathForFile(file),
   listDir: (dir: string): Promise<DirListing> => ipcRenderer.invoke('dir:list', dir),
   homeDir: (): Promise<string> => ipcRenderer.invoke('dir:home'),
+  /** Whether the window is drawn without graphics acceleration (the backdrop then runs at a lower frame rate). */
+  gpuSoftware: (): Promise<boolean> => ipcRenderer.invoke('gpu:software'),
   pickDir: (current: string | null): Promise<string | null> => ipcRenderer.invoke('dir:pick', current),
   watchDir: (dir: string): void => ipcRenderer.send('dir:watch', dir),
   unwatchDir: (dir: string): void => ipcRenderer.send('dir:unwatch', dir),

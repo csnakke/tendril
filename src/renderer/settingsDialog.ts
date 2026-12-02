@@ -4,6 +4,7 @@ import { renderIconSets, renderThemeGrid } from './themes/settings'
 import { alertBox, confirmBox, errorMessage } from './messageBox'
 import { renderKeybindings } from './keybindingsPage'
 import { ensureStore, syncSsh } from './settingsSsh'
+import { ACCENTS } from './themes/accents'
 import { leaveTmux, syncTmux } from './settingsTmux'
 import { addEye, hideSecret, hideSecrets, typedValue } from './reveal'
 
@@ -48,10 +49,44 @@ function syncTheme(): void {
   dialog.querySelectorAll<HTMLInputElement>('input[name=theme]').forEach((r) => {
     r.checked = r.value === settings().theme
   })
+  syncEffects()
 }
 dialog.querySelectorAll<HTMLInputElement>('input[name=theme]').forEach((r) => {
   r.addEventListener('change', () => void updateSettings({ theme: r.value as Theme }))
 })
+
+// ---- Accent, background animation, glass (the look from Nebula) -------------------
+
+const accentChips = $('#accent-chips')
+const glassInput = $<HTMLInputElement>('#glass')
+
+function syncEffects(): void {
+  const s = settings()
+  const chosen = s.accent in ACCENTS ? s.accent : 'theme'
+  const chip = (id: string, label: string, dot: string): HTMLButtonElement => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.setAttribute('role', 'radio')
+    b.setAttribute('aria-checked', String(id === chosen))
+    b.classList.toggle('active', id === chosen)
+    b.innerHTML = `<span class="dot"></span>`
+    b.querySelector<HTMLElement>('.dot')!.style.background = dot
+    b.append(label)
+    b.addEventListener('click', () => void updateSettings({ accent: id }).then(syncEffects))
+    return b
+  }
+  accentChips.replaceChildren(
+    chip('theme', 'Theme', 'linear-gradient(135deg, var(--fg), var(--muted))'),
+    ...Object.entries(ACCENTS).map(([id, a]) => chip(id, a.label, `linear-gradient(135deg, ${a.a}, ${a.b})`))
+  )
+  dialog.querySelectorAll<HTMLInputElement>('input[name=motion]').forEach((r) => (r.checked = r.value === s.motion))
+  glassInput.checked = s.glass
+  void window.api.gpuSoftware().then((soft) => ($('#fx-software').hidden = !soft)).catch(() => {})
+}
+dialog.querySelectorAll<HTMLInputElement>('input[name=motion]').forEach((r) => {
+  r.addEventListener('change', () => void updateSettings({ motion: r.value as 'off' | 'subtle' | 'full' }))
+})
+glassInput.addEventListener('change', () => void updateSettings({ glass: glassInput.checked }))
 
 // ---- Navigation -----------------------------------------------------------------
 

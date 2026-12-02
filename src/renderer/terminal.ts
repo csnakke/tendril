@@ -3,9 +3,17 @@ import type { FitAddon } from '@xterm/addon-fit'
 import { acceleratorFromEvent, resolveBindings } from '../shared/keybindings'
 import { currentPalette, resolvedTheme, settings, terminalFontFamily, updateSettings } from './appearance'
 import { solidHex, terminalTheme } from './themes/terminal'
+import { accentPair } from './themes/accents'
 import { initTerminalTab, setTerminalTab } from './tabBar'
 import { holdSidebar } from './sidebar'
 import { alertBox, errorMessage } from './messageBox'
+
+/** The theme's colours, with the accent pair from Settings › Appearance where one is chosen. */
+const terminalColours = (): ReturnType<typeof terminalTheme> => {
+  const theme = terminalTheme(currentPalette(), resolvedTheme(), accentPair(settings().accent, resolvedTheme()))
+  // With Glass blur the panel behind is frosted: the text sits on it, not on a solid colour.
+  return document.documentElement.dataset.glass === 'on' ? { ...theme, background: 'rgba(0, 0, 0, 0)' } : theme
+}
 
 /**
  * The terminal: one shell (see main/terminal.ts) in an xterm.js view that
@@ -78,7 +86,7 @@ export function terminalMaximized(): boolean {
 
 function applyTheme(): void {
   if (!term) return
-  term.options.theme = terminalTheme(currentPalette(), resolvedTheme())
+  term.options.theme = terminalColours()
   sendTmuxColors()
 }
 
@@ -94,7 +102,8 @@ function sendTmuxColors(): void {
   const solid = (c: string, under = bg): string => solidHex(c, under) ?? ''
   window.api.tmuxColors({
     bg, barBg,
-    fg: solid(p.fg), muted: solid(p.muted), border: solid(p.border, barBg), accent: solid(p.accent), selection: solid(p.selection)
+    fg: solid(p.fg), muted: solid(p.muted), border: solid(p.border, barBg), accent: solid(p.accent), selection: solid(p.selection),
+    glass: document.documentElement.dataset.glass === 'on'
   })
 }
 
@@ -128,6 +137,8 @@ async function applyFont(): Promise<void> {
 }
 
 document.addEventListener('theme-applied', applyTheme)
+// Glass on or off: the terminal's background turns see-through or solid.
+document.addEventListener('effects-applied', applyTheme)
 document.addEventListener('fonts-applied', () => void applyFont())
 
 // ---- Size -------------------------------------------------------------------------
@@ -262,7 +273,9 @@ async function load(): Promise<Terminal> {
     scrollback: 5000,
     lineHeight: 1.15,
     macOptionIsMeta: true,
-    theme: terminalTheme(currentPalette(), resolvedTheme())
+    // A see-through background, for Glass blur (Settings › Appearance).
+    allowTransparency: true,
+    theme: terminalColours()
   })
   fitAddon = new FitAddon()
   t.loadAddon(fitAddon)

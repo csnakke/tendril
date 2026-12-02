@@ -411,6 +411,11 @@ async function rememberGraphFolders(dirs: string[], on: boolean): Promise<void> 
   if (known.size !== before || !on) await saveSettings({ graphFolders: [...known] })
 }
 handle('dir:home', () => homedir())
+/** True when Chromium draws without graphics acceleration (VMs, some Linux setups): effects cost CPU there. */
+handle('gpu:software', () => {
+  const s = app.getGPUFeatureStatus() as unknown as Record<string, string>
+  return !/^enabled/.test(s['gpu_compositing'] ?? '') || /software/.test(s['gpu_compositing'] ?? '')
+})
 handle('dir:pick', async (_e, current: string | null) => {
   const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], defaultPath: current ?? undefined })
   if (r.canceled || r.filePaths.length === 0) return null

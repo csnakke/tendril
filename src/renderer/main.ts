@@ -30,6 +30,7 @@ import { documentShown, initTerminal, pasteSudo, terminalMaximized, toggleTermin
 // The explorer's Remote section (SSH), ssh's password dialog and the transfers chip wire themselves up.
 import { onRemoteFileOpen } from './remote'
 import './contextMenus'
+import './background'
 import './sshPrompt'
 import { decorateCodeBlocks, setDocKey } from './codeRun'
 import { openAppMenu } from './appMenu'

@@ -1118,6 +1118,18 @@ is downloaded from the official GitHub release, unpacked into the app's data fol
 install, no admin rights.** The editor font is embedded in PDF exports and base64-embedded in
 HTML exports (~2–3 MB per face), so they look identical anywhere. 📦
 
+### ✨ Accent, background animation and glass
+
+Three settings in **Settings › Appearance** (the look of Nebula), on top of any theme — built-in or
+Obsidian, light or dark. Out of the box they are **Theme**, **Off** and **off**, so nothing changes
+until you choose.
+
+| Setting | |
+|---|---|
+| **Accent** | A colour pair: **Nebula** (cyan → violet), **Synthwave** (pink → orange), **Matrix** (green → teal), **Ion** (blue → indigo), **Solar** (amber → rose), **Plasma** (violet → cyan) — or **Theme**, the theme's own. It recolours highlights, selections, buttons (as a gradient), the active tab's underline, the **editor's headings and links**, the preview (h1/h2 in a gradient), the terminal and the tmux status bar. On light themes the pair is darkened so text stays readable |
+| **Background animation** | **Off** · **Subtle** (a slowly drifting aurora and a sparse particle network in the accent's colours, 30 fps) · **Full** (adds a moving perspective grid floor and particles that react to the pointer, 60 fps). It is drawn small and scaled up, capped in particles, **paused while the window is hidden, minimised or in the background**, and stays off when the system asks for reduced motion. Without graphics acceleration (common in virtual machines) it runs at half the frame rate and Settings says it still costs noticeable CPU there — most of all together with Glass blur |
+| **Glass blur** | Frosted, see-through explorer, editor card, menus and dialogs, with the backdrop behind them (a still aurora when the animation is Off). The editor, preview and terminal stay more opaque than the side panels, so text never sits on moving colour; tmux's status bar lets the glass through too |
+
 ### 🌈 Obsidian themes
 
 Tendril reads the Obsidian community theme catalogue and extracts a palette from any theme's

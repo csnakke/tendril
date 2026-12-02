@@ -6,6 +6,7 @@ import type { Settings, ThemeDef, ThemePalette } from '../preload/index'
 import { BUILTIN_THEMES } from './themes/builtin'
 import { FALLBACK, applyChrome, editorExtension, previewCss } from './themes/apply'
 import { setIconSet } from './icons/index'
+import { ACCENTS, withAccent } from './themes/accents'
 
 export const UI_FONT_DEFAULT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
 export const EDITOR_FONT_DEFAULT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
@@ -57,6 +58,16 @@ export function currentPalette(): ThemePalette {
   return palette
 }
 
+const ACCENT_IDS: Record<string, true> = Object.fromEntries(Object.keys(ACCENTS).map((k) => [k, true]))
+
+/** Glass panels and the moving backdrop (background.ts reads these, and redraws on 'effects-applied'). */
+function applyEffects(): void {
+  const root = document.documentElement.dataset
+  root.glass = current.glass ? 'on' : 'off'
+  root.motion = current.motion
+  document.dispatchEvent(new CustomEvent('effects-applied'))
+}
+
 function applyBorder(): void {
   const root = document.documentElement.style
   if (current.borderColor) root.setProperty('--window-border', current.borderColor)
@@ -66,9 +77,13 @@ function applyBorder(): void {
 function applyTheme(): void {
   const mode = resolvedTheme()
   const def = themeById(current.themeId)
-  palette = def?.[mode] ?? FALLBACK[mode]
+  // An accent from Settings › Appearance recolours the theme's (editor headings and links too).
+  const tinted = withAccent(def?.[mode] ?? FALLBACK[mode], current.accent, mode)
+  palette = tinted.palette
   document.documentElement.dataset.theme = mode
   applyChrome(palette)
+  document.documentElement.style.setProperty('--accent-2', tinted.second)
+  document.documentElement.dataset.accent = current.accent in ACCENT_IDS ? current.accent : 'theme'
   styleEl('md-theme').textContent = mode === 'dark' ? darkCss : lightCss
   styleEl('md-theme-vars').textContent = previewCss(palette)
   view.dispatch({ effects: themeCompartment.reconfigure(editorExtension(palette, mode)) })
@@ -112,10 +127,11 @@ export function settings(): Settings {
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   current = await window.api.setSettings(patch)
-  if ('theme' in patch || 'themeId' in patch) {
+  if ('theme' in patch || 'themeId' in patch || 'accent' in patch) {
     applyTheme()
     await applyFonts()
   }
+  if ('motion' in patch || 'glass' in patch) applyEffects()
   if ('borderColor' in patch) applyBorder()
   if (['uiFont', 'editorFont', 'terminalFont', 'uiFontSize', 'editorFontSize', 'terminalFontSize', 'uiFontWeight', 'editorFontWeight', 'terminalFontWeight'].some((k) => k in patch)) await applyFonts()
   if ('iconSet' in patch) setIconSet(current.iconSet)
@@ -126,6 +142,7 @@ export async function initAppearance(editor: EditorView): Promise<void> {
   current = await window.api.getSettings()
   await refreshInstalledThemes()
   applyTheme()
+  applyEffects()
   applyBorder()
   setIconSet(current.iconSet)
   await applyFonts()

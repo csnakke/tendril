@@ -103,9 +103,18 @@ function pick(hue: Hue, pool: { color: string; h: number }[], p: ThemePalette): 
   return best?.color ?? blend(STANDARD[hue], p.fg, 0.8)
 }
 
-export function terminalTheme(p: ThemePalette, mode: 'light' | 'dark'): ITheme {
+/**
+ * With an accent pair (Settings › Appearance › Accent), blue and cyan, the
+ * colours prompts, `ls` and most tools use for their own highlights, become
+ * the pair; red, green and yellow keep their meaning (errors, success, warnings).
+ */
+export function terminalTheme(p: ThemePalette, mode: 'light' | 'dark', accent: { a: string; b: string } | null = null): ITheme {
   const pool = candidates(p)
   const base = Object.fromEntries((Object.keys(HUES) as Hue[]).map((h) => [h, pick(h, pool, p)])) as Record<Hue, string>
+  if (accent) {
+    base.blue = accent.a
+    base.cyan = accent.b
+  }
   // Bright variants lean toward the text colour: lighter on dark themes, darker on light ones.
   const bright = (c: string): string => blend(c, p.fg, 0.75)
   const dark = mode === 'dark'
