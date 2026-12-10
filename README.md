@@ -261,6 +261,8 @@ favourites or pin it to the panel — on GNOME the installer pins it to the dock
   **once** to install Electron's setuid sandbox helper as `/usr/local/lib/tendril/chrome-sandbox`.
   The launcher checks at every start which one works, so a later system change never stops the
   app; if neither is available it still starts, without the sandbox, and tells you to rerun the installer.
+  The app folder keeps no `chrome-sandbox` of its own: Chromium would use a copy there before the helper
+  the launcher points it to, and abort because that copy is not root-owned.
 - 🔄 **Update:** run the same command again.
 - 🗑️ **Uninstall:** `curl -fsSL …/install.sh | bash -s -- --uninstall`. It first offers to **export your settings**
   (`~/tendril-backup-<date>.tendril`), shows everything it will remove and asks to confirm, then leaves **no trace of
@@ -380,6 +382,7 @@ npm install && npm run compile && npm run build:linux    # For x86_64 bit Linux
 | `Cannot find module …` | Half-finished or stale install | `rm -rf node_modules && npm ci` |
 | A chart shows *Chart: …* in red | The ` ```chart ` YAML could not be read (bad indentation, unknown `type`, no `data`) | Fix the line it names, or double-click it and let the chart editor rewrite it |
 | Electron aborts with a **SUID sandbox** error on Linux | Dev-machine `chrome-sandbox` permissions | `npx electron --no-sandbox .`, or `sudo chown root:root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 …` |
+| Installed Tendril aborts at start: *The SUID sandbox helper binary was found, but is not configured correctly … `~/.local/share/tendril/app/chrome-sandbox`* (Ubuntu 24.04+) | An install from an older installer left a user-owned `chrome-sandbox` in the app folder, which Chromium prefers over the root-owned helper in `/usr/local/lib/tendril/` | Fixed: start Tendril with `tendril` or from the app menu (the launcher moves that copy aside), or reinstall |
 | A notification says Tendril is running **without its sandbox** | The system blocks user namespaces and the sandbox helper is missing (no `sudo` during install) | Run the installer again and enter your password when asked |
 | Tendril is not in the app menu right after installing | The desktop has not rescanned yet | Log out and back in (or restart the panel) |
 | 🍎 The terminal pane stays empty on macOS (builds before this fix) | node-pty's `spawn-helper` was packed without its executable bit, so no shell could start | Reinstall with the same curl command: the build now makes it executable (and the installer checks it). If a shell ever fails to start, the pane now says why; `Enter` retries |

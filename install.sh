@@ -750,6 +750,16 @@ helper_ok() {
   [ -u "$helper" ] && [ "$(stat -c %u "$helper" 2>/dev/null)" = 0 ]
 }
 
+# Chromium uses a chrome-sandbox next to its executable whenever there is one,
+# and reads CHROME_DEVEL_SANDBOX only when there is none. A user-owned copy
+# there (left by an older install) would make it abort; move it aside.
+app_helper_aside() {
+  f="$here/app/chrome-sandbox"
+  [ -e "$f" ] || return 0
+  [ -u "$f" ] && [ "$(stat -c %u "$f" 2>/dev/null)" = 0 ] && return 0
+  mv -f "$f" "$f.disabled" 2>/dev/null || rm -f "$f" 2>/dev/null
+}
+
 case "${1:-}" in
   --check-sandbox) userns_ok; exit ;;
 esac
@@ -757,6 +767,7 @@ esac
 if userns_ok; then
   exec "$here/app/tendril" "$@"
 elif helper_ok; then
+  app_helper_aside
   CHROME_DEVEL_SANDBOX=$helper exec "$here/app/tendril" "$@"
 fi
 
@@ -855,21 +866,28 @@ EOF
   fi
 
   step "Checking Electron's sandbox"
+  local want_helper=1
   if "$launcher" --check-sandbox; then
     info "user namespaces are available: sandbox works without extra setup"
     # A helper from an earlier install would be stale; refresh it if it is there.
-    [ -e "$HELPER" ] || return 0
+    [ -e "$HELPER" ] || want_helper=0
   else
     info "this system blocks unprivileged user namespaces, so Electron needs its"
     info "setuid sandbox helper. Installing it as $HELPER (asks for sudo once)."
   fi
-  if as_root mkdir -p "$HELPER_DIR" && as_root install -o 0 -g 0 -m 4755 "$APP_ROOT/app/chrome-sandbox" "$HELPER" \
-    && [ -u "$HELPER" ]; then
-    info "sandbox helper installed"
-  else
-    warn "could not install the sandbox helper. Tendril still starts, but without its sandbox;
+  if [ "$want_helper" = 1 ]; then
+    if as_root mkdir -p "$HELPER_DIR" && as_root install -o 0 -g 0 -m 4755 "$APP_ROOT/app/chrome-sandbox" "$HELPER" \
+      && [ -u "$HELPER" ]; then
+      info "sandbox helper installed"
+    else
+      warn "could not install the sandbox helper. Tendril still starts, but without its sandbox;
     run the installer again with sudo available to fix that."
+    fi
   fi
+  # The copy in the app folder is only the source of the root-owned helper. Left
+  # there (user-owned, no setuid bit), Chromium would pick it over the helper the
+  # launcher names in CHROME_DEVEL_SANDBOX, and abort at start.
+  rm -f "$APP_ROOT/app/chrome-sandbox"
 }
 
 # ---- Install: macOS -----------------------------------------------------------
